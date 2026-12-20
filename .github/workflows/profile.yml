@@ -1,0 +1,24 @@
+name: Profile
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check profile and local images
+        run: |
+          test -s README.md
+          python3 - <<'PY'
+          import pathlib, re
+          text = pathlib.Path("README.md").read_text()
+          for src in re.findall(r'!\[[^\]]*\]\(([^)]+)\)', text):
+              if src.startswith("https://"):
+                  continue
+              path = pathlib.Path(src)
+              if not path.resolve().is_relative_to(pathlib.Path.cwd()) or not path.is_file() or not path.stat().st_size:
+                  raise SystemExit(f"Invalid local image: {src}")
+          PY
